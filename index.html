@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>美麗仔美國旅行小幫手</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #faf6f1;
+      --card: #ffffff;
+      --ink: #1a1a2e;
+      --muted: #6b7280;
+      --accent: #c2410c;
+      --accent-light: #fff7ed;
+      --accent-glow: rgba(194,65,12,0.08);
+      --green: #15803d;
+      --green-light: #f0fdf4;
+      --green-border: #86efac;
+      --red: #b91c1c;
+      --red-light: #fef2f2;
+      --red-border: #fecaca;
+      --blue: #1d4ed8;
+      --blue-light: #eff6ff;
+      --blue-border: #bfdbfe;
+      --line: #e5e0d8;
+      --shadow-sm: 0 1px 3px rgba(0,0,0,0.04), 0 1px 2px rgba(0,0,0,0.06);
+      --shadow-md: 0 4px 20px rgba(0,0,0,0.06);
+      --shadow-lg: 0 12px 40px rgba(0,0,0,0.08);
+      --radius: 16px;
+      --radius-lg: 24px;
+      --font-size-base: 18px;
+      --transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      --header-h: 60px;
+      --tab-h: 52px;
+      --total-offset: 124px;
+      --edit-highlight: #fef3c7;
+      --edit-border: #f59e0b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg); color: var(--ink);
+      font-size: var(--font-size-base); line-height: 1.7;
+      -webkit-font-smoothing: antialiased;
+    }
+    body.size-lg { --font-size-base: 22px; }
+    body.size-xl { --font-size-base: 26px; }
+
+    header {
+      position: sticky; top: 0; z-index: 50;
+      background: rgba(250,246,241,0.92);
+      backdrop-filter: blur(16px) saturate(1.6);
+      -webkit-backdrop-filter: blur(16px) saturate(1.6);
+      border-bottom: 1px solid var(--line);
+      height: var(--header-h);
+    }
+    .header-inner {
+      max-width: 900px; margin: 0 auto;
+      padding: 0 20px; height: 100%;
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 8px;
+    }
+    .header-brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .header-icon {
+      width: 38px; height: 38px; border-radius: 10px; flex-shrink: 0;
+      background: linear-gradient(135deg, var(--accent), #ea580c);
+      display: grid; place-items: center;
+      color: #fff; font-size: 15px; font-weight: 900;
+      box-shadow: 0 2px 8px rgba(194,65,12,0.25);
+    }
+    .header-title { font-size: 1.05rem; font-weight: 900; letter-spacing: -0.02em; white-space: nowrap; }
+    .header-route { font-size: 0.72rem; color: var(--muted); font-weight: 500; letter-spacing: 0.04em; }
+    .header-controls { display: flex; gap: 6px; flex-shrink: 0; }
+    .size-btn, .edit-toggle {
+      border: 1.5px solid var(--line); background: #fff; color: var(--ink);
+      border-radius: 10px; padding: 6px 12px; font-size: 0.78rem; font-weight: 700;
+      cursor: pointer; transition: var(--transition); font-family: inherit; white-space: nowrap;
+    }
+    .size-btn:hover, .edit-toggle:hover { border-color: var(--accent); color: var(--accent); }
+    .size-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .edit-toggle.active { background: var(--edit-border); color: #fff; border-color: var(--edit-border); }
+
+    /* ─── Edit mode banner ─── */
+    .edit-banner {
+      display: none; background: var(--edit-highlight); border-bottom: 2px solid var(--edit-border);
+      text-align: center; padding: 8px 20px; font-size: 0.82rem; font-weight: 700; color: #92400e;
+    }
+    body.editing .edit-banner { display: block; }
+
+    .wrap { max-width: 900px; margin: 0 auto; padding: 0 20px; }
+
+    .tab-nav {
+      position: sticky; top: var(--header-h); z-index: 40;
+      background: rgba(250,246,241,0.92);
+      backdrop-filter: blur(16px) saturate(1.6);
+      -webkit-backdrop-filter: blur(16px) saturate(1.6);
+      border-bottom: 1px solid var(--line);
+      overflow-x: auto; scrollbar-width: none;
+      -webkit-overflow-scrolling: touch; height: var(--tab-h);
+    }
+    body.editing .tab-nav { top: calc(var(--header-h) + 36px); }
+    body.editing .stage { scroll-margin-top: calc(var(--total-offset) + 36px); }
+    .tab-nav::-webkit-scrollbar { display: none; }
+    .tab-list {
+      max-width: 900px; margin: 0 auto; padding: 10px 20px;
+      display: flex; gap: 6px; min-width: max-content;
+      height: 100%; align-items: center;
+    }
+    .tab-btn {
+      border: none; background: transparent; color: var(--muted);
+      font-family: inherit; font-size: 0.82rem; font-weight: 700;
+      padding: 8px 16px; border-radius: 999px; cursor: pointer;
+      white-space: nowrap; transition: var(--transition);
+    }
+    .tab-btn:hover { color: var(--ink); background: rgba(0,0,0,0.04); }
+    .tab-btn.active { color: #fff; background: var(--ink); }
+
+    .stage { display: none; padding: 20px 0 40px; scroll-margin-top: var(--total-offset); }
+    .stage.active { display: block; animation: fadeUp 0.3s ease; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+
+    .card {
+      background: var(--card); border: 1px solid var(--line);
+      border-radius: var(--radius-lg); padding: 24px;
+      margin-bottom: 16px; box-shadow: var(--shadow-sm); transition: var(--transition);
+    }
+    .card:hover { box-shadow: var(--shadow-md); }
+    .card.accent { background: var(--accent-light); border-color: #fed7aa; }
+    .card.green { background: var(--green-light); border-color: var(--green-border); }
+    .card.red { background: var(--red-light); border-color: var(--red-border); }
+    .card.blue { background: var(--blue-light); border-color: var(--blue-border); }
+    .card.dark { background: var(--ink); color: #fff; border-color: transparent; }
+    .card.dark .muted { color: rgba(255,255,255,0.6); }
+    .card.dark .card-label { color: rgba(255,255,255,0.5); }
+
+    .card-header { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+    .card-icon {
+      width: 36px; height: 36px; border-radius: 10px;
+      display: grid; place-items: center; font-size: 14px; font-weight: 900;
+      flex-shrink: 0; color: #fff;
+    }
+    .card-icon.orange { background: var(--accent); }
+    .card-icon.green { background: var(--green); }
+    .card-icon.red { background: var(--red); }
+    .card-icon.blue { background: var(--blue); }
+
+    h2 { font-size: 1.15rem; font-weight: 900; letter-spacing: -0.01em; line-height: 1.3; }
+    h3 { font-size: 1rem; font-weight: 900; line-height: 1.3; margin-bottom: 8px; }
+    .big { font-size: 1.05rem; font-weight: 700; line-height: 1.6; }
+    .muted { color: var(--muted); }
+    .small { font-size: 0.82rem; color: var(--muted); }
+    p { margin: 8px 0; }
+    ul { margin: 8px 0; padding-left: 1.4em; }
+    li { margin: 6px 0; }
+
+    .hero {
+      background: var(--card); border: 1px solid var(--line);
+      border-radius: var(--radius-lg); padding: 32px 28px;
+      margin: 20px 0 16px; box-shadow: var(--shadow-lg);
+      position: relative; overflow: hidden;
+    }
+    .hero::before {
+      content: ''; position: absolute; top: -60px; right: -60px;
+      width: 200px; height: 200px;
+      background: radial-gradient(circle, var(--accent-glow) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    .hero-subtitle {
+      display: inline-block; font-size: 0.72rem; font-weight: 700;
+      color: var(--accent); letter-spacing: 0.08em;
+      background: var(--accent-light); padding: 4px 12px; border-radius: 999px;
+      margin-bottom: 14px;
+    }
+    .hero h1 { font-size: 1.6rem; font-weight: 900; letter-spacing: -0.03em; line-height: 1.25; margin-bottom: 10px; }
+    .hero-quote {
+      margin-top: 20px; padding: 16px 20px;
+      background: var(--accent-light); border-radius: var(--radius);
+      border-left: 4px solid var(--accent);
+    }
+    .hero-quote p { margin: 6px 0; font-weight: 700; }
+
+    .action-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      gap: 10px; margin-top: 20px;
+    }
+    .action-btn {
+      border: none; border-radius: var(--radius); padding: 16px 14px;
+      font-family: inherit; font-size: 0.88rem; font-weight: 800;
+      cursor: pointer; transition: var(--transition); text-align: left; color: #fff;
+    }
+    .action-btn:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+    .action-btn:active { transform: translateY(0); }
+    .action-btn.orange { background: linear-gradient(135deg, #c2410c, #ea580c); }
+    .action-btn.green { background: linear-gradient(135deg, #15803d, #16a34a); }
+    .action-btn.blue { background: linear-gradient(135deg, #1d4ed8, #2563eb); }
+    .action-btn.dark { background: linear-gradient(135deg, #1a1a2e, #374151); }
+    .action-btn.red { background: linear-gradient(135deg, #b91c1c, #dc2626); }
+
+    .info-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .info-box { padding: 14px 16px; border-radius: var(--radius); background: #fff; border: 1px solid var(--line); }
+    .card.dark .info-box { background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.1); }
+    .card-label { font-size: 0.72rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 4px; }
+    .card-value { font-size: 0.95rem; font-weight: 800; word-break: break-word; }
+
+    .step-list { margin-top: 8px; }
+    .step { display: grid; grid-template-columns: 40px 1fr; gap: 14px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+    .step:last-child { border-bottom: none; }
+    .step-num { width: 40px; height: 40px; border-radius: 12px; background: var(--ink); color: #fff; display: grid; place-items: center; font-weight: 900; font-size: 0.9rem; flex-shrink: 0; }
+    .step-title { font-weight: 900; margin-bottom: 4px; font-size: 0.95rem; }
+
+    .checklist { margin-top: 8px; }
+    .check-item { display: flex; gap: 14px; align-items: flex-start; padding: 14px 0; border-bottom: 1px solid var(--line); cursor: pointer; transition: var(--transition); }
+    .check-item:last-child { border-bottom: none; }
+    .check-item:hover { background: rgba(0,0,0,0.01); margin: 0 -8px; padding-left: 8px; padding-right: 8px; border-radius: 12px; }
+    .checkbox-custom { width: 26px; height: 26px; flex-shrink: 0; margin-top: 2px; border: 2.5px solid var(--line); border-radius: 8px; display: grid; place-items: center; transition: var(--transition); background: #fff; }
+    .check-item input { display: none; }
+    .check-item input:checked + .checkbox-custom { background: var(--green); border-color: var(--green); }
+    .check-item input:checked + .checkbox-custom::after { content: '\2713'; color: #fff; font-weight: 900; font-size: 14px; }
+    .check-item input:checked ~ .check-text { opacity: 0.55; text-decoration: line-through; }
+
+    .phrase-card { background: #fff; border: 1.5px solid var(--line); border-radius: var(--radius); padding: 16px 18px; margin: 10px 0; transition: var(--transition); }
+    .phrase-card:hover { border-color: var(--blue); box-shadow: 0 2px 12px rgba(29,78,216,0.08); }
+    .phrase-en { font-size: 1.02rem; font-weight: 800; color: var(--blue); line-height: 1.5; }
+    .phrase-zh { font-size: 0.9rem; color: var(--muted); margin-top: 4px; line-height: 1.5; }
+    .phrase-zh-only { font-size: 0.95rem; color: var(--ink); font-weight: 700; line-height: 1.5; }
+    .phrase-actions { margin-top: 8px; display: flex; gap: 6px; }
+    .copy-btn { border: 1.5px solid var(--line); background: #fff; color: var(--ink); border-radius: 8px; padding: 5px 12px; font-size: 0.75rem; font-weight: 700; cursor: pointer; transition: var(--transition); font-family: inherit; }
+    .copy-btn:hover { border-color: var(--blue); color: var(--blue); }
+    .copy-btn.copied { background: var(--green); color: #fff; border-color: var(--green); }
+
+    .progress-bar { height: 10px; border-radius: 999px; background: #e5e0d8; overflow: hidden; margin: 10px 0 6px; }
+    .progress-fill { height: 100%; width: 0%; border-radius: 999px; background: linear-gradient(90deg, var(--green), #22c55e); transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
+    .progress-text { font-size: 0.88rem; font-weight: 800; color: var(--green); }
+
+    .float-group { position: fixed; bottom: 20px; right: 20px; z-index: 60; display: flex; flex-direction: column; gap: 10px; }
+    .float-btn { width: 56px; height: 56px; border-radius: 16px; border: none; color: #fff; display: grid; place-items: center; font-size: 15px; font-weight: 900; cursor: pointer; box-shadow: var(--shadow-lg); transition: var(--transition); font-family: inherit; line-height: 1.2; text-align: center; }
+    .float-btn:hover { transform: scale(1.08); }
+    .float-btn.home { background: var(--ink); }
+    .float-btn.sos { background: var(--red); }
+
+    .modal-overlay { display: none; position: fixed; inset: 0; z-index: 100; background: rgba(0,0,0,0.5); backdrop-filter: blur(6px); padding: 20px; overflow-y: auto; }
+    .modal-overlay.open { display: grid; place-items: center; }
+    .modal-box { background: #fff; border-radius: var(--radius-lg); width: min(600px, 100%); padding: 28px; box-shadow: var(--shadow-lg); animation: fadeUp 0.25s ease; }
+    .modal-box h2 { margin-bottom: 16px; }
+    .modal-actions { display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
+    .modal-btn { flex: 1; min-width: 140px; border: none; border-radius: var(--radius); padding: 14px; font-family: inherit; font-size: 0.9rem; font-weight: 800; cursor: pointer; transition: var(--transition); color: #fff; }
+    .modal-btn.green { background: var(--green); }
+    .modal-btn.outline { background: #fff; color: var(--ink); border: 2px solid var(--line); }
+
+    .tip-box { padding: 14px 18px; border-radius: var(--radius); background: #fffbeb; border: 1px solid #fde68a; margin: 10px 0; font-size: 0.92rem; }
+
+    /* ─── Editable fields ─── */
+    .editable {
+      transition: var(--transition);
+      border-radius: 6px;
+      padding: 1px 4px;
+      margin: -1px -4px;
+    }
+    body.editing .editable {
+      background: var(--edit-highlight);
+      outline: 2px dashed var(--edit-border);
+      cursor: text;
+      min-height: 1.5em;
+    }
+    body.editing .editable:focus {
+      outline: 2px solid var(--edit-border);
+      background: #fff;
+    }
+    body.editing .editable:empty::before {
+      content: attr(data-placeholder);
+      color: #d97706;
+      font-style: italic;
+    }
+
+    /* ─── Shopping list edit controls ─── */
+    .shop-item { display: flex; align-items: flex-start; gap: 8px; padding: 4px 0; }
+    .shop-item .editable { flex: 1; }
+    .shop-delete {
+      display: none; flex-shrink: 0;
+      border: none; background: var(--red); color: #fff;
+      width: 24px; height: 24px; border-radius: 6px;
+      font-size: 14px; font-weight: 900; cursor: pointer;
+      margin-top: 2px; line-height: 1;
+    }
+    body.editing .shop-delete { display: block; }
+    .shop-add {
+      display: none;
+      border: 2px dashed var(--edit-border); background: transparent;
+      color: #92400e; border-radius: 10px; padding: 8px 14px;
+      font-size: 0.82rem; font-weight: 700; cursor: pointer;
+      font-family: inherit; margin-top: 8px; width: 100%;
+      transition: var(--transition);
+    }
+    .shop-add:hover { background: var(--edit-highlight); }
+    body.editing .shop-add { display: block; }
+
+    @media (max-width: 640px) {
+      .hero { padding: 24px 20px; }
+      .hero h1 { font-size: 1.35rem; }
+      .info-grid { grid-template-columns: 1fr; }
+      .action-grid { grid-template-columns: repeat(2, 1fr); }
+      .header-controls .size-btn { display: none; }
+      .card { padding: 20px; }
+      .modal-actions { flex-direction: column; }
+    }
+    @media print {
+      header, .tab-nav, .float-group, .copy-btn, .header-controls, .action-grid, .modal-overlay, .edit-banner, .shop-add, .shop-delete { display: none !important; }
+      body { background: #fff; }
+      .stage { display: block !important; page-break-inside: avoid; }
+      .card { box-shadow: none; break-inside: avoid; }
+      .editable { outline: none !important; background: transparent !important; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="header-brand">
+        <div class="header-icon">美</div>
+        <div>
+          <div class="header-title">美麗仔旅行小幫手</div>
+          <div class="header-route">台北 → LAX → SFO → 台北</div>
+        </div>
+      </div>
+      <div class="header-controls">
+        <button class="edit-toggle" id="editToggle" onclick="toggleEdit()">編輯模式</button>
+        <button class="size-btn active" onclick="setSize('normal')">標準</button>
+        <button class="size-btn" onclick="setSize('size-lg')">大字</button>
+        <button class="size-btn" onclick="setSize('size-xl')">超大字</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="edit-banner">編輯模式：黃色區塊可以直接點擊修改，修改後自動儲存。再按一次「編輯模式」關閉。</div>
+
+  <nav class="tab-nav">
+    <div class="tab-list">
+      <button class="tab-btn active" data-tab="home" onclick="openTab('home')">首頁</button>
+      <button class="tab-btn" data-tab="before" onclick="openTab('before')">行前準備</button>
+      <button class="tab-btn" data-tab="depart" onclick="openTab('depart')">出發當天</button>
+      <button class="tab-btn" data-tab="plane" onclick="openTab('plane')">飛機上</button>
+      <button class="tab-btn" data-tab="laxEntry" onclick="openTab('laxEntry')">抵達 LAX</button>
+      <button class="tab-btn" data-tab="pickup" onclick="openTab('pickup')">接機</button>
+      <button class="tab-btn" data-tab="uslife" onclick="openTab('uslife')">在美國</button>
+      <button class="tab-btn" data-tab="return" onclick="openTab('return')">回台灣</button>
+      <button class="tab-btn" data-tab="rescue" onclick="openTab('rescue')">救援小抄</button>
+    </div>
+  </nav>
+
+  <main class="wrap">
+
+    <!-- ═══════════ HOME ═══════════ -->
+    <section id="home" class="stage active">
+      <div class="hero">
+        <div class="hero-subtitle">2026 / 5 / 10 – 5 / 31</div>
+        <h1>美麗仔，照著按鈕走就好。</h1>
+        <p class="big">這趟任務不是考英文，是照流程破關。英文不熟沒關係，重點是人到、行李到、護照也要到。</p>
+        <p class="muted">小幫手提醒：護照、手機、登機證、行李收據，要一直放在隨身包。行李可以去托運區旅行，護照不行，它要跟著美麗仔本人。</p>
+        <div class="hero-quote">
+          <p>1. 不要慌，先站穩。</p>
+          <p>2. 不懂就拿出救援小抄，不用硬講英文。</p>
+          <p>3. 每一段都按對應按鈕看，不用一次背完整張地圖。</p>
+        </div>
+        <div class="action-grid">
+          <button class="action-btn green" onclick="openTab('before')">台灣行前準備</button>
+          <button class="action-btn green" onclick="openTab('depart')">出發當天</button>
+          <button class="action-btn blue" onclick="openTab('plane')">飛機上</button>
+          <button class="action-btn orange" onclick="openTab('laxEntry')">抵達 LAX / 入境</button>
+          <button class="action-btn blue" onclick="openTab('pickup')">接機</button>
+          <button class="action-btn dark" onclick="openTab('uslife')">在美國</button>
+          <button class="action-btn dark" onclick="openTab('return')">回台灣</button>
+          <button class="action-btn blue" onclick="openTab('rescue')">救援小抄</button>
+          <button class="action-btn red" onclick="openHelp()">求救鈴</button>
+        </div>
+      </div>
+
+      <div class="card dark">
+        <div class="card-header"><h2>美麗仔旅行支援圖</h2></div>
+        <p class="big" style="margin-bottom:14px;">台灣後勤組負責送出門，洛杉磯接機組負責接人，灣區探親組負責接待。美麗仔照流程走。</p>
+        <div class="info-grid">
+          <div class="info-box"><div class="card-label">女兒和歐爸</div><div class="card-value">洛杉磯接機組<br><span class="small">LAX 洛杉磯接美麗仔</span></div></div>
+          <div class="info-box"><div class="card-label">弟弟和女友</div><div class="card-value">灣區探親組<br><span class="small">5/23 週末準備接待</span></div></div>
+          <div class="info-box"><div class="card-label">爸爸</div><div class="card-value">台灣後勤組<br><span class="small">出門前最後檢查文件和行李</span></div></div>
+          <div class="info-box"><div class="card-label">洛杉磯接機組客服專線</div><div class="card-value"><span class="editable" data-field="daughter_contact" data-placeholder="填入女兒 Line 或電話">【女兒 Line 或電話】</span><br><span class="small">卡關、迷路、出關後都先打這支</span></div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><div class="card-icon orange">資</div><h2>美麗仔的旅行資料</h2></div>
+        <div class="info-grid">
+          <div class="info-box"><div class="card-label">英文名字</div><div class="card-value"><span class="editable" data-field="passport_name" data-placeholder="填入護照英文姓名">【護照英文姓名】</span><br><span class="small">請再確認跟護照完全一樣</span></div></div>
+          <div class="info-box"><div class="card-label">護照</div><div class="card-value">台灣護照</div></div>
+          <div class="info-box"><div class="card-label">ESTA</div><div class="card-value">尚未辦理<br><span class="small">5/1 由女兒協助辦理；辦好後要查狀態＋截圖＋列印</span></div></div>
+          <div class="info-box"><div class="card-label">聯絡方式</div><div class="card-value">eSIM 上網<br>會用 LINE 打電話</div></div>
+          <div class="info-box"><div class="card-label">去程</div><div class="card-value"><b>起飛：</b>2026/5/10 早上 10:10<br><b>航班：</b>長榮 EVA BR06<br><b>路線：</b>台北 → LAX 洛杉磯<br><b>抵達 LAX：</b>2026/5/10 早上 7:10<br><span class="small">去程因長榮里程換票限制，沒有辦法升等。</span></div></div>
+          <div class="info-box"><div class="card-label">回程</div><div class="card-value"><b>起飛：</b>2026/5/31 晚上 23:55<br><b>航班：</b>聯合航空 UA853<br><b>路線：</b>SFO 舊金山 → 台北<br><b>抵達台北：</b>2026/6/1 早上 04:05<br><span class="small">已確認 Economy Plus。空間比一般經濟艙寬一些，但不是躺平座位。</span></div></div>
+          <div class="info-box"><div class="card-label">美國住址</div><div class="card-value"><span class="editable" data-field="la_address" data-placeholder="填入洛杉磯住址">【洛杉磯住址】</span><br>Los Angeles, CA<br>USA</div></div>
+          <div class="info-box"><div class="card-label">入境回答重點</div><div class="card-value">目的：探親＋參加女兒畢業典禮<br>停留：2026/5/10–2026/5/31<br>身上現金：約美金 $100–$200<br><span class="small">問什麼答什麼，不用自己加戲。</span></div></div>
+        </div>
+      </div>
+
+      <div class="card green">
+        <div class="card-header"><div class="card-icon green">進</div><h2>完成進度</h2></div>
+        <div class="progress-bar"><div class="progress-fill" id="progressBar"></div></div>
+        <div class="progress-text" id="progressText">0% 完成</div>
+      </div>
+    </section>
+
+    <!-- ═══════════ BEFORE ═══════════ -->
+    <section id="before" class="stage">
+      <div class="card red">
+        <div class="card-header"><div class="card-icon red">!</div><h2>最優先：先辦 ESTA</h2></div>
+        <p class="big">美麗仔現在還沒有辦 ESTA。女兒會在 5/1 幫忙辦理。辦好後要回去查狀態，看到 Authorization Approved 才算這關解鎖。</p>
+        <div class="checklist">
+          <label class="check-item"><input type="checkbox" data-key="estaApply"><span class="checkbox-custom"></span><span class="check-text"><b>5/1｜上網辦 ESTA</b>：女兒協助填資料並送出。</span></label>
+          <label class="check-item"><input type="checkbox" data-key="estaApproved"><span class="checkbox-custom"></span><span class="check-text"><b>5/1–5/3｜確認通過</b>：送出後要回去查狀態。看到 ESTA Approved / Authorization Approved 後，截圖＋列印一份。</span></label>
+          <label class="check-item"><input type="checkbox" data-key="estaPrint"><span class="checkbox-custom"></span><span class="check-text"><b>放進資料夾</b>：列印的 ESTA、護照、機票放一起。</span></label>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><div class="card-icon orange">備</div><h2>台灣行前準備</h2></div>
+        <div class="checklist">
+          <label class="check-item"><input type="checkbox" data-key="passport"><span class="checkbox-custom"></span><span class="check-text"><b>護照</b>：確認名字是 <span class="editable" data-field="passport_name" data-placeholder="填入護照英文姓名">【護照英文姓名】</span>，放隨身包，不托運。</span></label>
+          <label class="check-item"><input type="checkbox" data-key="ticket"><span class="checkbox-custom"></span><span class="check-text"><b>去程機票</b>：2026/5/10 早上 10:10，長榮 EVA BR06，台北 → LAX 洛杉磯。備註：去程因長榮里程換票限制，沒有辦法升等。</span></label>
+          <label class="check-item"><input type="checkbox" data-key="hsrTicket"><span class="checkbox-custom"></span><span class="check-text"><b>高鐵票先買好</b>：建議先在高鐵 App 買好 <b>台中 → 桃園</b>，用 QR Code 直接進站，不要當天才排隊買票。</span></label>
+          <label class="check-item"><input type="checkbox" data-key="returnTicket"><span class="checkbox-custom"></span><span class="check-text"><b>回程機票</b>：5/31 晚上 23:55 從 SFO 舊金山起飛，搭 <b>聯合航空 UA853</b> 回台北；6/1 早上 04:05 抵達台北。回程機艙已確認為 Economy Plus。</span></label>
+          <label class="check-item"><input type="checkbox" data-key="address"><span class="checkbox-custom"></span><span class="check-text"><b>美國住址卡</b>：<span class="editable" data-field="la_address" data-placeholder="填入洛杉磯住址">【洛杉磯住址】</span>。</span></label>
+          <label class="check-item"><input type="checkbox" data-key="phone"><span class="checkbox-custom"></span><span class="check-text"><b>手機 eSIM</b>：確認 eSIM 已安裝，也確認 LINE 可以打給女兒。</span></label>
+          <label class="check-item"><input type="checkbox" data-key="usdCash"><span class="checkbox-custom"></span><span class="check-text"><b>兌換美金現金</b>：準備美金 $100–$200，小額鈔為主，例如 10、20、50 面額。不要全部拿大鈔，美麗仔不是去開金庫。</span></label>
+          <label class="check-item"><input type="checkbox" data-key="power"><span class="checkbox-custom"></span><span class="check-text"><b>充電</b>：手機充滿電，行動電源放隨身包。</span></label>
+          <label class="check-item"><input type="checkbox" data-key="luggagePhoto"><span class="checkbox-custom"></span><span class="check-text"><b>行李照片</b>：出門前拍行李箱照片，萬一找不到可以給工作人員看。</span></label>
+        </div>
+      </div>
+
+      <div class="card blue">
+        <div class="card-header"><div class="card-icon blue">衣</div><h2>行李打包小技巧：不要把整個家搬來</h2></div>
+        <p class="big">五月的洛杉磯白天舒服，早晚會涼；5/23 那週末去舊金山/灣區，通常會比洛杉磯更涼、風也比較大。美麗仔走「洋蔥式穿法」就好：熱了脫，冷了加。</p>
+        <div class="checklist">
+          <label class="check-item"><input type="checkbox" data-key="packTops"><span class="checkbox-custom"></span><span class="check-text"><b>上衣</b>：短袖 4–5 件、薄長袖 2–3 件。白天可短袖，早晚加外套。</span></label>
+          <label class="check-item"><input type="checkbox" data-key="packJackets"><span class="checkbox-custom"></span><span class="check-text"><b>外套</b>：怕冷就自己帶一件薄外套上飛機，機上可能會涼。洛杉磯這邊也有外套可以借，去舊金山/灣區時可以穿。</span></label>
+          <label class="check-item"><input type="checkbox" data-key="packPants"><span class="checkbox-custom"></span><span class="check-text"><b>褲子/裙子</b>：舒服長褲 2–3 件；如果要參加畢業典禮，帶一套比較正式但好走路的衣服。</span></label>
+          <label class="check-item"><input type="checkbox" data-key="packShoes"><span class="checkbox-custom"></span><span class="check-text"><b>鞋子</b>：一雙好走的鞋最重要。美國不是只有拍照，是會一直走路。</span></label>
+          <label class="check-item"><input type="checkbox" data-key="packSun"><span class="checkbox-custom"></span><span class="check-text"><b>防曬小物</b>：太陽眼鏡、帽子、防曬乳。洛杉磯太陽很熱情，不用跟它硬拚。</span></label>
+          <label class="check-item"><input type="checkbox" data-key="packMeds"><span class="checkbox-custom"></span><span class="check-text"><b>藥品/眼鏡</b>：常用藥、眼鏡、備用眼鏡放隨身包。藥品保留原包裝。</span></label>
+          <label class="check-item"><input type="checkbox" data-key="packCharger"><span class="checkbox-custom"></span><span class="check-text"><b>充電設備</b>：手機充電線、插頭、行動電源。台灣和美國插座大多類似，但帶自己的充電頭最穩。</span></label>
+          <label class="check-item"><input type="checkbox" data-key="packBag"><span class="checkbox-custom"></span><span class="check-text"><b>小包包</b>：帶一個斜背小包，放護照、手機、錢包、登機證。重要東西跟著美麗仔，不跟行李箱私奔。</span></label>
+        </div>
+      </div>
+
+      <div class="card green">
+        <div class="card-header"><div class="card-icon green">天</div><h2>天氣備註：薄外套一定要有</h2></div>
+        <ul>
+          <li><b>洛杉磯 5/10 左右：</b>白天大約 21–24°C，晚上大約 13–15°C。白天舒服，晚上要外套。</li>
+          <li><b>舊金山/灣區 5/23 那週末：</b>通常比洛杉磯冷，也比較有風。這邊有外套可以借，但飛機上可能會涼，怕冷就自己帶一件薄外套上機。</li>
+          <li><b>結論：</b>不要只帶夏天衣服；薄外套一定要有。灣區外套可以到洛杉磯後借，但飛機上要用的外套要自己隨身帶。</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><div class="card-icon orange">分</div><h2>隨身包 vs 托運行李：分清楚，不要現場翻箱倒櫃</h2></div>
+        <div class="info-grid">
+          <div class="info-box"><div class="card-label">隨身包一定放</div><div class="card-value">護照、手機、錢包、登機證、行李收據、眼鏡、常用藥、地址卡、充電線、行動電源</div></div>
+          <div class="info-box"><div class="card-label">托運行李可以放</div><div class="card-value">衣服、鞋子、大瓶保養品、洗髮精、零食、禮物</div></div>
+          <div class="info-box"><div class="card-label">液體提醒</div><div class="card-value">隨身液體每瓶 100ml/3.4oz 以下；大瓶液體放托運。</div></div>
+          <div class="info-box"><div class="card-label">不要放托運</div><div class="card-value">護照、手機、重要藥品、錢包、貴重物品</div></div>
+        </div>
+      </div>
+
+      <!-- ═══ SHOPPING LIST (editable) ═══ -->
+      <div class="card accent">
+        <div class="card-header"><div class="card-icon orange">買</div><h2>台灣採買清單</h2></div>
+        <p class="big">這區是要請美麗仔幫忙買的東西。採買任務不是考試，買得到就帶，買不到也不用硬拚。</p>
+        <div class="info-grid">
+          <div class="info-box">
+            <div class="card-label">女兒</div>
+            <div class="card-value" id="shopDaughter">
+              <div class="shop-item"><span class="editable" data-field="shop_d_0" data-placeholder="填入品項">維力辣炸醬麵（橘紅包裝）</span><button class="shop-delete" onclick="deleteShopItem(this)" title="刪除">x</button></div>
+              <div class="shop-item"><span class="editable" data-field="shop_d_1" data-placeholder="填入品項">俊美鳳梨酥一盒</span><button class="shop-delete" onclick="deleteShopItem(this)" title="刪除">x</button></div>
+              <div class="shop-item"><span class="editable" data-field="shop_d_2" data-placeholder="填入品項">隱形眼鏡</span><button class="shop-delete" onclick="deleteShopItem(this)" title="刪除">x</button></div>
+            </div>
+            <button class="shop-add" onclick="addShopItem('shopDaughter','shop_d')">+ 新增品項</button>
+          </div>
+          <div class="info-box">
+            <div class="card-label">弟弟</div>
+            <div class="card-value" id="shopBrother">
+              <div class="shop-item"><span class="editable" data-field="shop_b_0" data-placeholder="填入品項">後補充</span><button class="shop-delete" onclick="deleteShopItem(this)" title="刪除">x</button></div>
+            </div>
+            <button class="shop-add" onclick="addShopItem('shopBrother','shop_b')">+ 新增品項</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card red">
+        <div class="card-header"><div class="card-icon red">禁</div><h2>不要帶這些東西</h2></div>
+        <p class="big">最安全原則：肉類、蔬果、種子、植物，先不要帶。</p>
+        <ul>
+          <li>不要帶肉類、肉鬆、香腸、滷味、含肉泡麵。</li>
+          <li>不要帶水果、蔬菜、種子、植物。</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ═══════════ DEPART ═══════════ -->
+    <section id="depart" class="stage">
+      <div class="card red"><div class="card-header"><div class="card-icon red">路</div><h2>出發當天總路線</h2></div><p class="big">台中家裡 → 高鐵台中站 → 高鐵桃園站 → 機場捷運 A18 → A13 機場第二航廈 → 長榮航空櫃台 → BR06 飛洛杉磯</p><p class="muted">長榮航空在桃園機場是第二航廈。櫃台區域/號碼可能依當天航班作業調整，請到機場後看出境大廳螢幕或問長榮地勤。</p></div>
+      <div class="card green"><div class="card-header"><div class="card-icon green">時</div><h2>建議時間表：不要趕，寧願早到</h2></div><p class="muted">高鐵票建議先在高鐵 App 買好，QR Code 直接進站。原則：寧願早到，不要一路小跑步。</p><div class="card red" style="margin:14px 0"><h3>高鐵班次建議</h3><p><b>推薦：</b>06:05 台中 → 06:45 桃園。這班比較穩，美麗仔到桃園後還有時間慢慢找機捷。</p><p><b>備用但不推薦：</b>06:52 台中 → 07:36 桃園。這班也許來得及，但比較趕；第一次自己走，不要把機場當密室逃脫。</p></div><div class="step-list"><div class="step"><div class="step-num">1</div><div><div class="step-title">05:00 左右｜從台中家裡出發</div><p>請爸爸專車送美麗仔到高鐵台中站。</p><p class="small">台中家裡到高鐵台中站約 20–30 分鐘。05:00 左右出門比較穩。</p></div></div><div class="step"><div class="step-num">2</div><div><div class="step-title">05:40 左右｜到高鐵台中站</div><p>先上廁所，拿好護照、手機、高鐵 App QR Code。行李不要離開視線。</p></div></div><div class="step"><div class="step-num">3</div><div><div class="step-title">06:05｜高鐵：台中 → 桃園</div><p>使用已買好的高鐵 App QR Code 進站。車票是：<b>台中 → 桃園</b>，北上方向，往台北/南港方向。不要搭往左營方向。</p></div></div><div class="step"><div class="step-num">4</div><div><div class="step-title">06:45｜到高鐵桃園站</div><p>下車後不要跟著人潮亂飄。跟著指標找：<b>桃園機場捷運 / Airport MRT</b>。</p></div></div><div class="step"><div class="step-num">5</div><div><div class="step-title">06:55 左右｜機場捷運 A18 高鐵桃園站</div><p>從 <b>A18 高鐵桃園站</b> 搭到 <b>A13 機場第二航廈</b>。方向：往「機場 / 台北車站」。不要搭往 A21 環北。</p></div></div><div class="step"><div class="step-num">6</div><div><div class="step-title">07:15 左右｜到 A13 機場第二航廈</div><p>跟著 <b>第二航廈 / Terminal 2 / Departures 出境大廳</b> 走。行李多就搭電梯，樓梯不是必要挑戰。</p></div></div><div class="step"><div class="step-num">7</div><div><div class="step-title">07:25–07:30 左右｜長榮航空櫃台報到</div><p>航班：<b>EVA BR06</b>，起飛：<b>2026/5/10 早上 10:10</b>。拿出護照給櫃台人員。</p><p class="small">實際報到櫃台請看機場出境大廳螢幕，因航班作業可能調整。</p></div></div></div></div>
+      <div class="card blue"><div class="card-header"><div class="card-icon blue">問</div><h2>台灣出發：救援小抄</h2></div><div class="phrase-card"><div class="phrase-zh-only">請問高鐵北上往桃園的月台在哪裡？我已經有 QR Code 車票，要搭 06:05 高鐵從台中到桃園。</div><div class="phrase-actions"><button class="copy-btn" onclick="copyText(this)">複製</button></div></div><div class="phrase-card"><div class="phrase-zh-only">請問桃園機場捷運在哪裡？我要從 A18 高鐵桃園站到 A13 機場第二航廈。</div><div class="phrase-actions"><button class="copy-btn" onclick="copyText(this)">複製</button></div></div><div class="phrase-card"><div class="phrase-zh-only">請問長榮航空 BR06 飛洛杉磯的報到櫃台在哪裡？</div><div class="phrase-actions"><button class="copy-btn" onclick="copyText(this)">複製</button></div></div></div>
+    </section>
+
+    <!-- ═══════════ PLANE ═══════════ -->
+    <section id="plane" class="stage">
+      <div class="card"><div class="card-header"><div class="card-icon blue">機</div><h2>飛機上</h2></div><p class="big">飛機上不用緊張。去程是長榮航空，機組人員通常會中文；回程是聯合航空，長程國際線通常也會有能協助溝通的人員。下面英文小抄是以防萬一，不是叫美麗仔上機考英文。</p></div>
+      <div class="card blue"><div class="card-header"><div class="card-icon blue">食</div><h2>機上英文：吃飯和喝水</h2></div><p class="muted">真的需要時再用。英文不用漂亮，能吃到飯比較重要。</p><div class="phrase-card"><div class="phrase-en">Rice, please.</div><div class="phrase-zh">米飯，謝謝。</div><div class="phrase-actions"><button class="copy-btn" onclick="copyText(this)">複製</button></div></div><div class="phrase-card"><div class="phrase-en">Noodles, please.</div><div class="phrase-zh">麵，謝謝。</div><div class="phrase-actions"><button class="copy-btn" onclick="copyText(this)">複製</button></div></div><div class="phrase-card"><div class="phrase-en">Water, please.</div><div class="phrase-zh">水，謝謝。</div><div class="phrase-actions"><button class="copy-btn" onclick="copyText(this)">複製</button></div></div><div class="phrase-card"><div class="phrase-en">Hot water, please.</div><div class="phrase-zh">熱水，謝謝。</div><div class="phrase-actions"><button class="copy-btn" onclick="copyText(this)">複製</button></div></div></div>
+      <div class="card blue"><div class="card-header"><div class="card-icon blue">助</div><h2>機上英文：需要幫忙</h2></div><div class="phrase-card"><div class="phrase-en">I do not speak English. Please speak slowly.</div><div class="phrase-zh">我不會說英文。請說慢一點。</div><div class="phrase-actions"><button class="copy-btn" onclick="copyText(this)">複製</button></div></div><div class="phrase-card"><div class="phrase-en">Could you help me, please?</div><div class="phrase-zh">可以請你幫我嗎？</div><div class="phrase-actions"><button class="copy-btn" onclick="copyText(this)">複製</button></div></div><div class="phrase-card"><div class="phrase-en">Where is the restroom?</div><div class="phrase-zh">請問洗手間在哪裡？</div><div class="phrase-actions"><button class="copy-btn" onclick="copyText(this)">複製</button></div></div></div>
+      <div class="card red"><div class="card-header"><div class="card-icon red">醫</div><h2>機上英文：身體不舒服</h2></div><div class="phrase-card"><div class="phrase-en">I feel dizzy.</div><div class="phrase-zh">我覺得頭暈。</div><div class="phrase-actions"><button class="copy-btn" onclick="copyText(this)">複製</button></div></div><div class="phrase-card"><div class="phrase-en">I feel sick.</div><div class="phrase-zh">我覺得不舒服。</div><div class="phrase-actions"><button class="copy-btn" onclick="copyText(this)">複製</button></div></div><div class="phrase-card"><div class="phrase-en">I need help now.</div><div class="phrase-zh">我現在需要幫忙。</div><div class="phrase-actions"><button class="copy-btn" onclick="copyText(this)">複製</button></div></div></div>
+      <div class="card green"><div class="card-header"><div class="card-icon green">差</div><h2>調時差小提醒</h2></div><p class="big">台灣時間比洛杉磯快 15 小時（夏令時間）。</p><ul><li>飛機上可以先把手錶調成洛杉磯時間，幫助大腦「提前到達」。</li><li>到美國後前兩天會有時差反應：白天想睡、半夜醒來，這是正常的。</li><li>白天盡量不要午睡太久（最多 30 分鐘），撐到晚上再睡，時差會比較快調過來。</li><li>多喝水、少喝咖啡，幫助身體適應。</li></ul></div>
+    </section>
+
+    <!-- ═══════════ LAX ENTRY ═══════════ -->
+    <section id="laxEntry" class="stage">
+      <div class="card"><div class="card-header"><div class="card-icon orange">入</div><h2>抵達 LAX 洛杉磯 / 入境海關</h2></div><p class="big">下飛機後跟著 <b>Arrivals / Immigration / Passport Control</b> 走。先完成入境，再拿行李，再過海關。</p><div class="step-list"><div class="step"><div class="step-num">1</div><div><div class="step-title">先不要急著打電話</div><p>有時候還沒有網路。先走到入境檢查區。</p></div></div><div class="step"><div class="step-num">2</div><div><div class="step-title">排隊等入境檢查</div><p>看到 <b>Passport Control</b> / <b>Immigration</b> / <b>Customs and Border Protection</b>，就往訪客或非美國公民的隊伍走。常見英文：<b>Visitors</b>、<b>Non-U.S. Citizens</b>、<b>All Other Passports</b>。標示不一樣就找穿制服的人問。</p></div></div></div></div>
+      <div class="card red"><div class="card-header"><div class="card-icon red">!</div><h2>美國入境/海關：這關認真，不要開玩笑</h2></div><p class="big">回答簡單、如實回答、聽不懂就拿救援小抄。</p></div>
+      <div class="card blue"><div class="card-header"><div class="card-icon blue">問</div><h2>海關人員常問問題</h2></div><div class="phrase-card"><div class="phrase-en">I am visiting my daughter in Los Angeles for a graduation. I will also visit my son in San Francisco.</div><div class="phrase-zh">我是來探親和參加我女兒的畢業典禮。</div><div class="phrase-actions"><button class="copy-btn" onclick="copyText(this)">複製</button></div></div><div class="phrase-card"><div class="phrase-en">I will stay from May 10 to May 31, 2026.</div><div class="phrase-zh">我會從 2026/5/10 待到 2026/5/31。</div><div class="phrase-actions"><button class="copy-btn" onclick="copyText(this)">複製</button></div></div><div class="phrase-card"><div class="phrase-en">Yes. I will fly from San Francisco to Taipei on May 31, 2026, United Airlines flight UA853.</div><div class="phrase-zh">有。我 2026/5/31 從舊金山搭 United Airlines UA853 回台北。</div><div class="phrase-actions"><button class="copy-btn" onclick="copyText(this)">複製</button></div></div></div>
+      <div class="card green"><div class="card-header"><div class="card-icon green">聽</div><h2>如果聽不懂</h2></div><div class="phrase-card"><div class="phrase-en">I do not speak English. I speak Mandarin Chinese / Taiwanese. Could you please get an interpreter?</div><div class="phrase-zh">我不會說英文。我說中文/台語。可以請你找翻譯嗎？</div><div class="phrase-actions"><button class="copy-btn" onclick="copyText(this)">複製</button></div></div><div class="phrase-card"><div class="phrase-en">I do not understand. May I show you my travel information card?</div><div class="phrase-zh">我聽不懂。我可以給你看我的旅行資料卡嗎？</div><div class="phrase-actions"><button class="copy-btn" onclick="copyText(this)">複製</button></div></div></div>
+      <div class="card red"><div class="card-header"><div class="card-icon red">報</div><h2>海關申報</h2></div><p class="big">加工/包裝食品可能允許入境，但被問到要如實回答；自用藥品要原包裝、合理自用量。</p><ul><li><b>加工/包裝食品：</b>若海關問有沒有 food，要照實說有 packaged snacks / packaged food。</li><li><b>肉類、肉鬆、肉乾、含肉泡麵：</b>不要帶。</li><li><b>水果、蔬菜、植物、種子：</b>不要帶。</li><li><b>自用藥品：</b>保留原包裝，只帶合理自用量；被問到 medication，再說 personal medication。</li></ul><div class="phrase-card"><div class="phrase-en">I have packaged snacks, but no meat.</div><div class="phrase-zh">我有帶包裝零食／包裝食品，沒有肉類。</div><div class="phrase-actions"><button class="copy-btn" onclick="copyText(this)">複製</button></div></div><div class="phrase-card"><div class="phrase-en">I do not have meat, fruits, plants, or seeds.</div><div class="phrase-zh">我沒有帶肉類、水果、植物或種子。</div><div class="phrase-actions"><button class="copy-btn" onclick="copyText(this)">複製</button></div></div><div class="phrase-card"><div class="phrase-en">I have my personal medication in the original packaging.</div><div class="phrase-zh">這是我自己平常用的藥，放在原本包裝裡。</div><div class="phrase-actions"><button class="copy-btn" onclick="copyText(this)">複製</button></div></div></div>
+      <div class="card"><div class="card-header"><div class="card-icon orange">行</div><h2>拿托運行李</h2></div><div class="step-list"><div class="step"><div class="step-num">1</div><div><div class="step-title">跟著 Baggage Claim</div><p>入境檢查結束後，跟著 <b>Baggage Claim</b> 走。看螢幕找 <b>EVA BR06</b> 的行李轉盤。</p></div></div><div class="step"><div class="step-num">2</div><div><div class="step-title">看清楚行李再拿</div><p>確認是自己的行李箱再拿。行李箱長得像雙胞胎很多，不要拿錯。</p></div></div><div class="step"><div class="step-num">3</div><div><div class="step-title">行李沒出來怎麼辦</div><p>找航空公司或 Baggage Service 工作人員，拿出行李收據和行李照片。</p></div></div></div></div>
+    </section>
+
+    <!-- ═══════════ PICKUP ═══════════ -->
+    <section id="pickup" class="stage">
+      <div class="card red"><div class="card-header"><div class="card-icon red">!</div><h2>接機：出關後不要亂跑</h2></div><p class="big">出關後任務只有一個：聯絡洛杉磯接機組，站在原地等。不要搭車、不要跟陌生人走、不要自己開啟機場探險模式。</p></div>
+      <div class="card green"><div class="card-header"><div class="card-icon green">順</div><h2>出關後照這個順序做</h2></div><div class="step-list"><div class="step"><div class="step-num">1</div><div><div class="step-title">走到到達大廳</div><p>拿完行李、過完海關後，跟著 <b>Exit / Arrivals</b> 走。出來後先停下來，不要繼續往外衝。</p></div></div><div class="step"><div class="step-num">2</div><div><div class="step-title">聯絡接機組</div><p>用 LINE 或電話傳：<b>我出來了</b>。聯絡方式：<b><span class="editable" data-field="daughter_contact" data-placeholder="填入女兒 Line 或電話">【女兒 Line 或電話】</span></b>。</p></div></div><div class="step"><div class="step-num">3</div><div><div class="step-title">拍一張位置照片</div><p>拍附近明顯標誌，例如出口、柱子、店家、航廈牌子，傳給接機組。照片比「我在這裡」有用，因為 LAX 的「這裡」很多個。</p></div></div><div class="step"><div class="step-num">4</div><div><div class="step-title">站在原地等</div><p>等在明亮、人多、有工作人員的地方。除非接機組叫妳移動，不要自己換地方。美麗仔一移動，接機組就要玩捉迷藏。</p></div></div></div></div>
+      <div class="card blue"><div class="card-header"><div class="card-icon blue">網</div><h2>如果手機或網路卡住</h2></div><ul><li><b>先試 eSIM：</b>可以用就直接 LINE 接機組。</li><li><b>eSIM 不行：</b>連 LAX 免費 Wi&#8209;Fi，再傳 <b>我出來了</b>。</li><li><b>Wi&#8209;Fi 也不行：</b>找穿制服的人，打開「救援小抄」，請他幫忙聯絡家人。</li></ul></div>
+      <div class="card red"><div class="card-header"><div class="card-icon red">規</div><h2>接機等待規則</h2></div><ul><li><b>不要搭陌生人的車。</b>有人問要不要 taxi / Uber / ride，說 No, thank you。</li><li><b>不要離開航廈。</b>接機組會來找美麗仔，不用自己找車。</li><li><b>不要一直換地方。</b>如果一定要移動，例如上廁所，先傳 LINE 說：我要去洗手間。</li><li><b>約定等待點：</b><span class="editable" data-field="pickup_point" data-placeholder="例如 Tom Bradley Terminal B 到達出口 / 某個柱子 / 某家店旁邊">【待填：例如 Tom Bradley Terminal B 到達出口 / 某個柱子 / 某家店旁邊】</span></li></ul></div>
+    </section>
+
+    <!-- ═══════════ US LIFE ═══════════ -->
+    <section id="uslife" class="stage">
+      <div class="card"><div class="card-header"><div class="card-icon blue">美</div><h2>在美國的生活小提醒</h2></div><p class="big">美麗仔到美國後，有一些日常習慣跟台灣不太一樣。不用全部背起來，有需要的時候回來翻就好。</p></div>
+      <div class="card accent"><div class="card-header"><div class="card-icon orange">$</div><h2>小費文化：美國吃飯要給小費</h2></div><p class="big">在美國餐廳吃飯（坐下來有服務生的那種），結帳時要另外給小費。這不是選配，是基本禮貌。</p><ul><li><b>餐廳（有服務生坐下來吃的）：</b>帳單金額的 18%–20%。大部分餐廳結帳時會直接讓你選比例。</li><li><b>外帶 / 速食店 / 自助點餐：</b>不一定要給，但螢幕上可能會跳出來問你，可以選 No Tip 或最低的。</li><li><b>咖啡店：</b>$1–$2 或帳單的 15%，不給也不會怎樣。</li><li><b>計程車 / Uber / Lyft：</b>通常 15%–20%。Uber/Lyft 可以在 App 裡面選。</li><li><b>不確定怎麼辦：</b>問女兒或弟弟，他們會幫忙處理。</li></ul><div class="tip-box">小費通常是稅前金額的百分比。如果帳單上已經寫了 "Gratuity Included" 或 "Service Charge"，就表示已經含了，不用再另外加。</div></div>
+      <div class="card blue"><div class="card-header"><div class="card-icon blue">時</div><h2>時差換算</h2></div><p class="big">台灣時間比洛杉磯快 15 小時（五月是夏令時間）。舊金山和洛杉磯是同一個時區。</p><div class="info-grid"><div class="info-box"><div class="card-label">洛杉磯早上 8 點</div><div class="card-value">= 台灣晚上 11 點</div></div><div class="info-box"><div class="card-label">洛杉磯晚上 9 點</div><div class="card-value">= 台灣隔天中午 12 點</div></div><div class="info-box"><div class="card-label">台灣早上 8 點</div><div class="card-value">= 洛杉磯前一天下午 5 點</div></div><div class="info-box"><div class="card-label">台灣晚上 10 點</div><div class="card-value">= 洛杉磯早上 7 點</div></div></div><div class="tip-box">打電話回台灣給爸爸的好時段：洛杉磯傍晚 5–7 點 = 台灣早上 8–10 點。</div></div>
+      <div class="card green"><div class="card-header"><div class="card-icon green">安</div><h2>日常安全提醒</h2></div><ul><li><b>包包拉鍊拉好</b>，尤其在觀光景點和人多的地方。</li><li><b>手機和錢包不要放在桌上</b>，吃飯時收好。</li><li><b>晚上盡量不要一個人在外面走。</b>跟家人一起行動最安全。</li><li><b>如果有人搭訕推銷或要錢</b>，微笑說 No, thank you 然後走開就好。不用停下來解釋。</li><li><b>過馬路看燈號</b>，美國車速比台灣快，紅燈不要硬闖。</li></ul></div>
+      <div class="card blue"><div class="card-header"><div class="card-icon blue">畢</div><h2>畢業典禮小提醒</h2></div><ul><li><b>穿著：</b>不用太正式，但建議整齊好看的衣服。穿好走的鞋，可能要走很多路、站很久。</li><li><b>提早到場：</b>畢業典禮通常人很多、座位先到先選。建議提早至少 30–60 分鐘到。</li><li><b>帶水和防曬：</b>如果是戶外典禮，太陽會很大。帽子、太陽眼鏡、水壺都帶著。</li><li><b>手機充滿電：</b>拍照和錄影會用很多電。行動電源帶著。</li><li><b>找位子後不要亂移動</b>，典禮開始後不方便走來走去。</li></ul></div>
+      <div class="card red"><div class="card-header"><div class="card-icon red">急</div><h2>緊急電話號碼</h2></div><p class="big">在美國遇到緊急狀況（例如嚴重受傷、犯罪、火災），撥打 <b>911</b>。911 是免費的，不需要加區號。</p><div class="info-grid"><div class="info-box"><div class="card-label">美國緊急電話</div><div class="card-value"><b>911</b><br><span class="small">警察、消防、救護車都打這支</span></div></div><div class="info-box"><div class="card-label">駐洛杉磯台北經濟文化辦事處</div><div class="card-value"><b>(213) 389-1215</b><br><span class="small">護照遺失、緊急領事協助</span></div></div><div class="info-box"><div class="card-label">女兒聯絡方式</div><div class="card-value"><b><span class="editable" data-field="daughter_contact" data-placeholder="填入女兒 Line 或電話">【女兒 Line 或電話】</span></b><br><span class="small">任何狀況第一個打這支</span></div></div><div class="info-box"><div class="card-label">外交部急難救助</div><div class="card-value"><b>+886-800-085-095</b><br><span class="small">旅外國人 24 小時急難救助</span></div></div></div><div class="tip-box">如果打 911 後語言不通，說 "Mandarin Chinese, please" 或 "Chinese interpreter, please"，他們會找翻譯。</div><div class="phrase-card"><div class="phrase-en">I need help. I speak Mandarin Chinese. Please get an interpreter.</div><div class="phrase-zh">我需要幫忙。我說中文。請找翻譯。</div><div class="phrase-actions"><button class="copy-btn" onclick="copyText(this)">複製</button></div></div><div class="phrase-card"><div class="phrase-en">I lost my passport. I am a Taiwanese citizen. Please help me contact TECO Los Angeles.</div><div class="phrase-zh">我的護照弄丟了。我是台灣公民。請幫我聯絡駐洛杉磯台北經濟文化辦事處。</div><div class="phrase-actions"><button class="copy-btn" onclick="copyText(this)">複製</button></div></div></div>
+      <div class="card"><div class="card-header"><div class="card-icon orange">灣</div><h2>5/23 週末去舊金山/灣區</h2></div><p class="big">這段由弟弟和女友安排接待。美麗仔不需要自己規劃，跟著弟弟走就好。</p><ul><li><b>怎麼去：</b>具體交通方式由女兒和弟弟安排（可能開車或搭國內航班）。</li><li><b>穿暖一點：</b>舊金山/灣區五月底比洛杉磯冷，風也大。從洛杉磯出發時要帶外套。</li><li><b>回程注意：</b>回程機票是 5/31 晚上 23:55 從 SFO 起飛，所以美麗仔 5/31 要在舊金山/灣區附近，不要跑太遠。</li></ul></div>
+    </section>
+
+    <!-- ═══════════ RETURN ═══════════ -->
+    <section id="return" class="stage">
+      <div class="card"><div class="card-header"><div class="card-icon blue">回</div><h2>SFO 舊金山 → 台北</h2></div><p class="big">流程：到 SFO → 聯合航空報到 → 托運行李 → 安檢 → 登機門 → 飛回台北。</p><div class="step-list"><div class="step"><div class="step-num">1</div><div><div class="step-title">出門前</div><p>護照、手機、回台灣航班資料放隨身包。</p></div></div><div class="step"><div class="step-num">2</div><div><div class="step-title">提早到 SFO</div><p>航班：<b>聯合航空 UA853</b>。起飛：<b>2026/5/31 晚上 23:55</b>，抵達台北：<b>2026/6/1 早上 04:05</b>。國際線建議起飛前至少 3 小時到機場。回程機艙已確認為 Economy Plus。</p></div></div><div class="step"><div class="step-num">3</div><div><div class="step-title">報到與托運</div><p>弟弟會送美麗仔去機場並協助報到。托運時確認行李目的地是台北。</p></div></div><div class="step"><div class="step-num">4</div><div><div class="step-title">安檢與登機門</div><p>安檢後跟著 <b>Gates</b> 標誌走。找到登機門後坐附近，不要逛到忘記回來。</p></div></div></div></div>
+      <div class="card blue"><div class="card-header"><div class="card-icon blue">台</div><h2>抵達台灣後：桃園機場 → 高鐵台中站</h2></div><p class="big">預計清晨約 4 點抵達桃園機場。重點：不要急，機捷大約 6 點才開始有車。美麗仔先慢慢完成入境、拿行李、海關，再去搭車。</p><p class="muted">時間以聯合航空當天實際抵達時間為準。</p><div class="step-list"><div class="step"><div class="step-num">1</div><div><div class="step-title">04:00 左右｜抵達桃園機場 TPE</div><p>下飛機後跟著「入境 / Arrivals / Immigration」走。不用衝刺。</p></div></div><div class="step"><div class="step-num">2</div><div><div class="step-title">04:20–04:50｜入境台灣</div><p>拿護照通關。比入境美國簡單，照著人潮和指標走即可。</p></div></div><div class="step"><div class="step-num">3</div><div><div class="step-title">04:50–05:20｜拿托運行李</div><p>看螢幕找 UA853 的行李轉盤。拿行李前先看清楚，不要把別人的行李帶回台中當伴手禮。</p></div></div><div class="step"><div class="step-num">4</div><div><div class="step-title">05:20–05:40｜過海關、整理一下</div><p>過海關後，先上廁所、整理行李、確認手機有電。</p></div></div><div class="step"><div class="step-num">5</div><div><div class="step-title">05:40–06:00｜找機捷 A13 第二航廈站</div><p>跟著「桃園機場捷運 / Airport MRT」走。目標：<b>A13 → A18 高鐵桃園站</b>。</p></div></div><div class="step"><div class="step-num">6</div><div><div class="step-title">06:00 左右｜機捷 A13 → A18</div><p>搭往 <b>高鐵桃園站 / 中壢方向</b>，在 A18 下車。車程約 12–16 分鐘。</p></div></div><div class="step"><div class="step-num">7</div><div><div class="step-title">06:20 左右｜到高鐵桃園站</div><p>跟著「高鐵 / THSR」走到月台。</p></div></div><div class="step"><div class="step-num">8</div><div><div class="step-title">建議 06:49 桃園 → 07:30 台中</div><p>先買好票。飛機延誤就改搭下一班，不需要硬拚。</p></div></div><div class="step"><div class="step-num">9</div><div><div class="step-title">07:30 左右｜到高鐵台中站</div><p>任務完成，美麗仔可以回家補眠。</p></div></div></div></div>
+    </section>
+
+    <!-- ═══════════ RESCUE ═══════════ -->
+    <section id="rescue" class="stage">
+      <div class="card"><div class="card-header"><div class="card-icon red">救</div><h2>救援小抄</h2></div><p class="muted">美麗仔遇到狀況時，先找現在的情境，再把對應句子給工作人員看。不用現場即興演講。</p></div>
+      <div class="card red"><div class="card-header"><h2>通用：不知道怎麼辦 / 聽不懂</h2></div><div class="phrase-card"><div class="phrase-en">I do not speak English. I speak Mandarin Chinese / Taiwanese. Please help me.</div><div class="phrase-zh">我不會說英文。我說中文/台語。請幫幫我。</div><div class="phrase-actions"><button class="copy-btn" onclick="copyText(this)">複製</button></div></div><div class="phrase-card"><div class="phrase-en">I do not understand. Please speak slowly.</div><div class="phrase-zh">我聽不懂。請說慢一點。</div><div class="phrase-actions"><button class="copy-btn" onclick="copyText(this)">複製</button></div></div><div class="phrase-card"><div class="phrase-en">Please help me contact my family. My daughter's contact information is <span class="editable" data-field="daughter_phone" data-placeholder="填入女兒電話號碼">【202-790-8316】</span>.</div><div class="phrase-zh">請幫我聯絡家人。我女兒聯絡方式是上面的號碼。</div><div class="phrase-actions"><button class="copy-btn" onclick="copyText(this)">複製</button></div></div><div class="phrase-card"><div class="phrase-en">Could you please get someone who speaks Mandarin Chinese?</div><div class="phrase-zh">可以請你找會說中文的人嗎？</div><div class="phrase-actions"><button class="copy-btn" onclick="copyText(this)">複製</button></div></div></div>
+      <div class="card blue"><div class="card-header"><h2>台灣出發：高鐵 / 機捷 / 長榮櫃台</h2></div><div class="phrase-card"><div class="phrase-zh-only">請問高鐵北上往桃園的月台在哪裡？我已經有 QR Code 車票，要搭 06:05 高鐵從台中到桃園。</div><div class="phrase-actions"><button class="copy-btn" onclick="copyText(this)">複製</button></div></div><div class="phrase-card"><div class="phrase-zh-only">請問桃園機場捷運在哪裡？我要從 A18 高鐵桃園站到 A13 機場第二航廈。</div><div class="phrase-actions"><button class="copy-btn" onclick="copyText(this)">複製</button></div></div><div class="phrase-card"><div class="phrase-zh-only">請問長榮航空 BR06 飛洛杉磯的報到櫃台在哪裡？</div><div class="phrase-actions"><button class="copy-btn" onclick="copyText(this)">複製</button></div></div></div>
+      <div class="card blue"><div class="card-header"><h2>飛機上：吃飯 / 喝水 / 身體不舒服</h2></div><div class="phrase-card"><div class="phrase-en">Rice, please.</div><div class="phrase-zh">米飯，謝謝。</div><div class="phrase-actions"><button class="copy-btn" onclick="copyText(this)">複製</button></div></div><div class="phrase-card"><div class="phrase-en">Noodles, please.</div><div class="phrase-zh">麵，謝謝。</div><div class="phrase-actions"><button class="copy-btn" onclick="copyText(this)">複製</button></div></div><div class="phrase-card"><div class="phrase-en">Hot water, please.</div><div class="phrase-zh">熱水，謝謝。</div><div class="phrase-actions"><button class="copy-btn" onclick="copyText(this)">複製</button></div></div><div class="phrase-card"><div class="phrase-en">Where is the restroom?</div><div class="phrase-zh">請問洗手間在哪裡？</div><div class="phrase-actions"><button class="copy-btn" onclick="copyText(this)">複製</button></div></div><div class="phrase-card"><div class="phrase-en">I feel sick. I need help.</div><div class="phrase-zh">我覺得不舒服。我需要幫忙。</div><div class="phrase-actions"><button class="copy-btn" onclick="copyText(this)">複製</button></div></div></div>
+      <div class="card green"><div class="card-header"><h2>LAX 入境：海關人員問話</h2></div><div class="phrase-card"><div class="phrase-en">I am visiting my daughter in Los Angeles for a graduation. I will also visit my son in San Francisco.</div><div class="phrase-zh">我是來探親和參加我女兒的畢業典禮。</div><div class="phrase-actions"><button class="copy-btn" onclick="copyText(this)">複製</button></div></div><div class="phrase-card"><div class="phrase-en">I will stay from May 10 to May 31, 2026.</div><div class="phrase-zh">我會從 2026/5/10 待到 2026/5/31。</div><div class="phrase-actions"><button class="copy-btn" onclick="copyText(this)">複製</button></div></div><div class="phrase-card"><div class="phrase-en">Yes. I will fly from San Francisco to Taipei on May 31, 2026, United Airlines flight UA853.</div><div class="phrase-zh">有。我 2026/5/31 從舊金山搭 United Airlines UA853 回台北。</div><div class="phrase-actions"><button class="copy-btn" onclick="copyText(this)">複製</button></div></div></div>
+      <div class="card red"><div class="card-header"><h2>LAX：行李 / 海關申報 / 接機</h2></div><div class="phrase-card"><div class="phrase-en">I need help finding baggage claim for EVA Air flight BR06.</div><div class="phrase-zh">我需要幫忙找長榮航空 BR06 的行李轉盤。</div><div class="phrase-actions"><button class="copy-btn" onclick="copyText(this)">複製</button></div></div><div class="phrase-card"><div class="phrase-en">I have packaged snacks, but no meat.</div><div class="phrase-zh">我有帶包裝零食／包裝食品，沒有肉類。</div><div class="phrase-actions"><button class="copy-btn" onclick="copyText(this)">複製</button></div></div><div class="phrase-card"><div class="phrase-en">I have my personal medication in the original packaging.</div><div class="phrase-zh">這是我自己平常用的藥，放在原本包裝裡。</div><div class="phrase-actions"><button class="copy-btn" onclick="copyText(this)">複製</button></div></div><div class="phrase-card"><div class="phrase-en">I need help connecting to airport Wi-Fi.</div><div class="phrase-zh">我需要幫忙連機場 Wi&#8209;Fi。</div><div class="phrase-actions"><button class="copy-btn" onclick="copyText(this)">複製</button></div></div></div>
+      <div class="card blue"><div class="card-header"><h2>回台灣：SFO / 桃園機場 / 高鐵</h2></div><div class="phrase-card"><div class="phrase-en">Where is my gate?</div><div class="phrase-zh">請問我的登機門在哪裡？</div><div class="phrase-actions"><button class="copy-btn" onclick="copyText(this)">複製</button></div></div><div class="phrase-card"><div class="phrase-en">Do I need to take off my shoes?</div><div class="phrase-zh">請問我需要脫鞋嗎？</div><div class="phrase-actions"><button class="copy-btn" onclick="copyText(this)">複製</button></div></div><div class="phrase-card"><div class="phrase-zh-only">請問桃園機場捷運在哪裡？我要去 A18 高鐵桃園站，再搭高鐵到台中。</div><div class="phrase-actions"><button class="copy-btn" onclick="copyText(this)">複製</button></div></div><div class="phrase-card"><div class="phrase-zh-only">請問高鐵往台中的月台在哪裡？我要從桃園搭到台中。</div><div class="phrase-actions"><button class="copy-btn" onclick="copyText(this)">複製</button></div></div></div>
+      <div class="card red"><div class="card-header"><h2>緊急求助</h2></div><div class="phrase-card"><div class="phrase-en">I need help. I speak Mandarin Chinese. Please get an interpreter.</div><div class="phrase-zh">我需要幫忙。我說中文。請找翻譯。</div><div class="phrase-actions"><button class="copy-btn" onclick="copyText(this)">複製</button></div></div><div class="phrase-card"><div class="phrase-en">I lost my passport. I am a Taiwanese citizen. Please help me contact TECO Los Angeles.</div><div class="phrase-zh">我的護照弄丟了。我是台灣公民。請幫我聯絡駐洛杉磯台北經濟文化辦事處。</div><div class="phrase-actions"><button class="copy-btn" onclick="copyText(this)">複製</button></div></div><div class="phrase-card"><div class="phrase-en">I need to call 911. Can you help me?</div><div class="phrase-zh">我需要打 911。可以幫我嗎？</div><div class="phrase-actions"><button class="copy-btn" onclick="copyText(this)">複製</button></div></div></div>
+    </section>
+
+    <footer style="padding:32px 0 120px; text-align:center;">
+      <p class="muted" style="font-size:0.82rem;">這份小幫手是讓美麗仔少走冤枉路用的。出發前請再確認最新航班、ESTA、航空公司通知與交通資訊。</p>
+    </footer>
+  </main>
+
+  <div class="float-group">
+    <button class="float-btn home" onclick="scrollHome()" title="回首頁">回</button>
+    <button class="float-btn sos" onclick="openHelp()" title="求救鈴">救</button>
+  </div>
+
+  <div id="helpModal" class="modal-overlay" onclick="if(event.target===this)closeHelp();">
+    <div class="modal-box" onclick="event.stopPropagation();">
+      <h2>美麗仔求救鈴</h2>
+      <p class="big" style="margin:16px 0;">美麗仔，先不要慌。</p>
+      <ul>
+        <li><b>第一步：</b>先站在原地，不要亂走。</li>
+        <li><b>第二步：</b>找穿制服的人。</li>
+        <li><b>第三步：</b>按下面「救援小抄」，找現在遇到的問題，把那一格給工作人員看。</li>
+      </ul>
+      <div class="modal-actions">
+        <button class="modal-btn green" onclick="openTab('rescue');closeHelp();">打開救援小抄</button>
+        <button class="modal-btn outline" onclick="closeHelp();">我知道了</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    'use strict';
+    (function() {
+      var $ = function(id) { return document.getElementById(id); };
+      var $$ = function(sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); };
+      function safeLS(op, key, val) {
+        try { return op === 'get' ? localStorage.getItem(key) : localStorage.setItem(key, val); }
+        catch(e) { return op === 'get' ? null : undefined; }
+      }
+
+      /* ─── Tabs ─── */
+      window.openTab = function(id) {
+        var target = $(id);
+        if (!target) return;
+        $$('.tab-btn').forEach(function(t) { t.classList.toggle('active', t.dataset.tab === id); });
+        $$('.stage').forEach(function(s) { s.classList.toggle('active', s.id === id); });
+        requestAnimationFrame(function() {
+          var rect = target.getBoundingClientRect();
+          var extra = document.body.classList.contains('editing') ? 168 : 132;
+          var scrollTo = window.pageYOffset + rect.top - extra;
+          window.scrollTo({ top: Math.max(0, scrollTo), behavior: 'smooth' });
+        });
+      };
+
+      /* ─── Font size ─── */
+      window.setSize = function(size) {
+        document.body.classList.remove('size-lg', 'size-xl');
+        if (size !== 'normal') document.body.classList.add(size);
+        $$('.size-btn').forEach(function(b) {
+          b.classList.toggle('active',
+            (size === 'normal' && b.textContent.trim() === '\u6A19\u6E96') ||
+            (size === 'size-lg' && b.textContent.trim() === '\u5927\u5B57') ||
+            (size === 'size-xl' && b.textContent.trim() === '\u8D85\u5927\u5B57')
+          );
+        });
+        safeLS('set', 'travelFontSize', size);
+      };
+
+      /* ─── Modal ─── */
+      window.openHelp = function() { var m = $('helpModal'); if (m) m.classList.add('open'); };
+      window.closeHelp = function() { var m = $('helpModal'); if (m) m.classList.remove('open'); };
+      window.scrollHome = function() { openTab('home'); };
+
+      /* ─── Copy ─── */
+      window.copyText = function(btn) {
+        var card = btn.closest('.phrase-card');
+        if (!card) return;
+        var en = card.querySelector('.phrase-en');
+        var zhOnly = card.querySelector('.phrase-zh-only');
+        var zh = card.querySelector('.phrase-zh');
+        var text = en ? en.innerText : (zhOnly ? zhOnly.innerText : (zh ? zh.innerText : ''));
+        var old = btn.textContent;
+        function done() {
+          btn.textContent = '\u2713 \u5DF2\u8907\u88FD';
+          btn.classList.add('copied');
+          setTimeout(function() { btn.textContent = old; btn.classList.remove('copied'); }, 1400);
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(done).catch(function() { fallbackCopy(text); done(); });
+        } else { fallbackCopy(text); done(); }
+      };
+      function fallbackCopy(text) {
+        var ta = document.createElement('textarea');
+        ta.value = text; ta.setAttribute('readonly','');
+        ta.style.cssText = 'position:fixed;left:-9999px';
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); } catch(e) {}
+        document.body.removeChild(ta);
+      }
+
+      /* ─── Progress ─── */
+      function updateProgress() {
+        var checks = $$('input[type="checkbox"][data-key]');
+        var done = checks.filter(function(c) { return c.checked; }).length;
+        var pct = checks.length ? Math.round(done / checks.length * 100) : 0;
+        var bar = $('progressBar');
+        var txt = $('progressText');
+        if (bar) bar.style.width = pct + '%';
+        if (txt) txt.textContent = pct + '% \u5B8C\u6210\uFF08' + done + '/' + checks.length + '\uFF09';
+      }
+
+      /* ═══════════ EDIT MODE ═══════════ */
+      var isEditing = false;
+
+      window.toggleEdit = function() {
+        isEditing = !isEditing;
+        document.body.classList.toggle('editing', isEditing);
+        $('editToggle').classList.toggle('active', isEditing);
+
+        $$('.editable').forEach(function(el) {
+          if (isEditing) {
+            el.setAttribute('contenteditable', 'true');
+          } else {
+            el.removeAttribute('contenteditable');
+            // Save on exit
+            var field = el.dataset.field;
+            if (field) safeLS('set', 'edit_' + field, el.innerHTML);
+          }
+        });
+      };
+
+      // Auto-save on blur for each editable field
+      document.addEventListener('blur', function(e) {
+        var el = e.target;
+        if (el.classList && el.classList.contains('editable') && el.dataset.field) {
+          safeLS('set', 'edit_' + el.dataset.field, el.innerHTML);
+          // Sync same-field across page
+          var field = el.dataset.field;
+          var saved = el.innerHTML;
+          $$('.editable[data-field="' + field + '"]').forEach(function(other) {
+            if (other !== el) other.innerHTML = saved;
+          });
+        }
+      }, true);
+
+      // Prevent Enter from creating divs in contenteditable
+      document.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter' && e.target.classList && e.target.classList.contains('editable')) {
+          e.preventDefault();
+          document.execCommand('insertLineBreak');
+        }
+        if (e.key === 'Escape') closeHelp();
+      });
+
+      /* ─── Shopping list: add / delete ─── */
+      window.addShopItem = function(containerId, prefix) {
+        var container = $(containerId);
+        if (!container) return;
+        var items = container.querySelectorAll('.shop-item');
+        var idx = items.length;
+        var fieldName = prefix + '_' + idx;
+        var div = document.createElement('div');
+        div.className = 'shop-item';
+        div.innerHTML = '<span class="editable" data-field="' + fieldName + '" data-placeholder="\u586B\u5165\u54C1\u9805" contenteditable="true"></span><button class="shop-delete" onclick="deleteShopItem(this)" title="\u522A\u9664" style="display:block">x</button>';
+        container.appendChild(div);
+        div.querySelector('.editable').focus();
+        saveShopList(containerId, prefix);
+      };
+
+      window.deleteShopItem = function(btn) {
+        var item = btn.closest('.shop-item');
+        var container = item.parentElement;
+        var prefix = container.id === 'shopDaughter' ? 'shop_d' : 'shop_b';
+        item.remove();
+        // Re-index remaining items
+        var items = container.querySelectorAll('.shop-item');
+        items.forEach(function(el, i) {
+          var span = el.querySelector('.editable');
+          var oldField = span.dataset.field;
+          var newField = prefix + '_' + i;
+          span.dataset.field = newField;
+          safeLS('set', 'edit_' + newField, span.innerHTML);
+          if (oldField !== newField) {
+            // Clean up old keys
+            try { localStorage.removeItem('edit_' + oldField); } catch(e) {}
+          }
+        });
+        safeLS('set', prefix + '_count', String(items.length));
+      };
+
+      function saveShopList(containerId, prefix) {
+        var container = $(containerId);
+        var items = container.querySelectorAll('.shop-item .editable');
+        items.forEach(function(el, i) {
+          el.dataset.field = prefix + '_' + i;
+          safeLS('set', 'edit_' + prefix + '_' + i, el.innerHTML);
+        });
+        safeLS('set', prefix + '_count', String(items.length));
+      }
+
+      /* ─── Restore edits ─── */
+      function restoreEdits() {
+        $$('.editable').forEach(function(el) {
+          var field = el.dataset.field;
+          if (!field) return;
+          var saved = safeLS('get', 'edit_' + field);
+          if (saved !== null) el.innerHTML = saved;
+        });
+
+        // Restore shopping list counts (add or remove items)
+        ['shop_d', 'shop_b'].forEach(function(prefix) {
+          var containerId = prefix === 'shop_d' ? 'shopDaughter' : 'shopBrother';
+          var container = $(containerId);
+          if (!container) return;
+          var savedCount = safeLS('get', prefix + '_count');
+          if (savedCount === null) return;
+          var count = parseInt(savedCount, 10);
+          var current = container.querySelectorAll('.shop-item').length;
+
+          // Add extra items if needed
+          for (var i = current; i < count; i++) {
+            var fieldName = prefix + '_' + i;
+            var saved = safeLS('get', 'edit_' + fieldName) || '';
+            var div = document.createElement('div');
+            div.className = 'shop-item';
+            div.innerHTML = '<span class="editable" data-field="' + fieldName + '" data-placeholder="\u586B\u5165\u54C1\u9805">' + saved + '</span><button class="shop-delete" onclick="deleteShopItem(this)" title="\u522A\u9664">x</button>';
+            container.appendChild(div);
+          }
+          // Remove extra items if needed
+          var items = container.querySelectorAll('.shop-item');
+          for (var j = items.length - 1; j >= count; j--) {
+            items[j].remove();
+          }
+        });
+      }
+
+      /* ─── Init ─── */
+      function init() {
+        var savedSize = safeLS('get', 'travelFontSize') || 'normal';
+        window.setSize(savedSize);
+
+        $$('input[type="checkbox"][data-key]').forEach(function(cb) {
+          cb.checked = safeLS('get', 'travel_' + cb.dataset.key) === 'true';
+          cb.addEventListener('change', function() {
+            safeLS('set', 'travel_' + cb.dataset.key, String(cb.checked));
+            updateProgress();
+          });
+        });
+        updateProgress();
+        restoreEdits();
+      }
+
+      if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', init); } else { init(); }
+    })();
+  </script>
+</body>
+</html>
